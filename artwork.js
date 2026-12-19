@@ -47,8 +47,8 @@ starAt(g,1250,121,22,'#ffda91');textLine(g,'ENTRADA',1250,201,37,cream,'bold','A
 g.restore(); // carve authentic ticket notches on the transparent perimeter
 g.save();g.globalCompositeOperation='destination-out';for(let pos of [[14,14],[1426,14],[14,626],[1426,626],[1090,14],[1090,626]]){g.beginPath();g.arc(pos[0],pos[1],45,0,Math.PI*2);g.fill()}for(let y=105;y<=535;y+=55)for(let x of [13,1427]){g.beginPath();g.arc(x,y,13,0,Math.PI*2);g.fill()}g.restore();
 }
-function makeTicket(){drawTicket();ticketCanvas.toBlob(b=>download(b,'ingresso-circo-da-olivia.png'),'image/png')}
-function shareTicket(){drawTicket();ticketCanvas.toBlob(async b=>{let f=new File([b],'ingresso-circo-da-olivia.png',{type:'image/png'});try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],title:'Circo da Olívia'});else download(b,f.name)}catch(e){if(e.name!=='AbortError')download(b,f.name)}},'image/png')}
+function makeTicket(){drawTicket();return saveCanvasImage(ticketCanvas,'ingresso-circo-da-olivia.png')}
+function shareTicket(){return makeTicket()}
 const stickers=[
  ['olivia','Meu primeiro','aninho!'],['elefante','O espetáculo','vai começar!'],['leao','Eu fui ao','Circo da Olívia!'],['tenda','Hoje tem','circo!'],['coelho','Abracadabra!',''],['girafa','1 aninho','de magia!'],['baloes','Viva a Olívia!',''],['cavalinho','Que dia','mágico!']
 ];

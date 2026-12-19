@@ -138,9 +138,26 @@ file.addEventListener('change',async()=>{const selected=file.files?.[0];if(!sele
  }catch(err){photoStatus.textContent='Não foi possível abrir essa imagem. No iPhone, tente selecionar uma foto JPEG ou PNG.'}finally{URL.revokeObjectURL(url)}
 });
 function download(blob,name){let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
-function savePhoto(){if(photo)canvas.toBlob(b=>download(b,'circo-da-olivia-foto.jpg'),'image/jpeg',.95)}
-async function sharePhoto(){if(!photo)return;canvas.toBlob(async b=>{const f=new File([b],'circo-da-olivia-foto.jpg',{type:'image/jpeg'});try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],title:'Circo da Olívia'});else download(b,f.name)}catch(e){if(e.name!=='AbortError')download(b,f.name)}},'image/jpeg',.95)}
+// Build the image synchronously before calling Web Share, preserving iOS tap activation.
+async function saveCanvasImage(c,name,mime='image/png',quality){
+ let file;
+ try{
+  const data=c.toDataURL(mime,quality);
+  const raw=atob(data.split(',')[1]),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  file=new File([bytes],name,{type:mime});
+ }catch(e){return 'error'}
+ try{
+  if(typeof navigator.share==='function'&&navigator.canShare?.({files:[file]})){
+   await navigator.share({files:[file]});
+   return 'shared';
+  }
+ }catch(e){if(e.name==='AbortError')return 'cancelled'}
+ try{download(file,file.name);return 'downloaded'}catch(e){return 'error'}
+}
+async function savePhoto(){if(!photo)return;const result=await saveCanvasImage(canvas,'circo-da-olivia-foto.jpg','image/jpeg',.95);if(result==='error')photoStatus.textContent='Não foi possível gerar a imagem. Tente novamente.'}
+function sharePhoto(){return savePhoto()}
 </script>
-<script src="artwork.js?v=8"></script>
-<script src="postcard.js?v=3"></script>
+<script src="artwork.js?v=9"></script>
+<script src="postcard.js?v=4"></script>
 <script src="wheel.js?v=2"></script></body></html>

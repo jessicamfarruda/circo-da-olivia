@@ -69,18 +69,13 @@ function validateLetter(){
  if(!portrait.complete||!portrait.naturalWidth){letterStatus.textContent='Aguarde a foto carregar para criar o cartão.';return false}
  letterStatus.textContent='';drawPostcard();return true
 }
-function saveLetter(){if(!validateLetter())return;cardCanvas.toBlob(b=>{if(!b){letterStatus.textContent='Não foi possível gerar a imagem. Tente novamente.';return}download(b,'cartao-para-olivia.png');letterStatus.textContent='Cartão gerado! Você pode enviá-lo aos papais.'},'image/png')}
-async function shareLetter(){
+async function saveLetter(){
  if(!validateLetter())return;
- // Synchronous data generation preserves the mobile browser's click activation.
- try{
-  const data=cardCanvas.toDataURL('image/png'),raw=atob(data.split(',')[1]),bytes=new Uint8Array(raw.length);
-  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-  const f=new File([bytes],'cartao-para-olivia.png',{type:'image/png'});
-  if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:'Um cartão para Olívia'});letterStatus.textContent='Cartão compartilhado.'}
-  else{download(f,f.name);letterStatus.textContent='Cartão salvo! Abra o WhatsApp e envie a imagem aos papais.'}
- }catch(e){if(e.name!=='AbortError'){saveLetter();letterStatus.textContent='Salve o cartão e envie a imagem pelo WhatsApp.'}}
+ const result=await saveCanvasImage(cardCanvas,'cartao-para-olivia.png');
+ if(result==='error')letterStatus.textContent='Não foi possível gerar a imagem. Tente novamente.';
+ else if(result!=='cancelled')letterStatus.textContent='Cartão gerado! Você pode enviá-lo aos papais.';
 }
+function shareLetter(){return saveLetter()}
 senderField.addEventListener('input',()=>{letterStatus.textContent='';drawPostcard()});
 letterField.addEventListener('input',()=>{letterStatus.textContent='';drawPostcard()});
 drawPostcard();
