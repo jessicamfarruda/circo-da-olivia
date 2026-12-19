@@ -81,7 +81,7 @@ function downloadSelectedSticker(){if(selectedSticker)download(selectedSticker.f
 const stickerCanvases=stickers.map(([name,a,b],i)=>{
  const button=document.createElement('button');button.type='button';button.className='sticker';button.setAttribute('aria-label','Salvar ou compartilhar figurinha: '+a+' '+b);
  let c=document.createElement('canvas');c.width=512;c.height=512;c.setAttribute('aria-hidden','true');
- const small=document.createElement('small');small.textContent='Salvar / compartilhar';button.append(c,small);
+ const small=document.createElement('small');small.textContent='Salvar';button.append(c,small);
  button.onclick=()=>sendSticker(c,i);
  document.getElementById('stickerList').append(button);return c
 });
