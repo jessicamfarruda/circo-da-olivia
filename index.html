@@ -74,7 +74,7 @@ dialog.camera-view[open]{display:flex;flex-direction:column;position:fixed;inset
 <div class="actions album-actions"><button class="secondary" onclick="openPanel('photo')">Criar foto com moldura</button></div>
 <p class="subtle" style="margin-top:14px;margin-bottom:0">Você poderá precisar entrar na sua conta do Google Fotos para adicionar imagens.</p>
 </section>
-<section id="stickers" class="hidden"><p>Escolha uma figurinha do Circo da Olívia. Baixe em PNG transparente para usar no criador de figurinhas do WhatsApp.</p><div id="stickerList" class="stickers"></div></section>
+<section id="stickers" class="hidden"><p>Toque em uma figurinha para salvar no Fotos ou compartilhar. No iPhone, escolha “Salvar Imagem” no menu de compartilhamento; depois, use a figurinha no Instagram ou WhatsApp.</p><div id="stickerList" class="stickers"></div></section>
 <section id="ticket" class="hidden"><p>Uma lembrança personalizada, no estilo dos antigos ingressos de circo.</p><label for="guest">Nome do convidado</label><input maxlength="42" id="guest" placeholder="Seu nome" autocomplete="off" oninput="drawTicket()"><div class="ticket-preview"><canvas id="ticketCanvas" width="1440" height="640" aria-label="Ingresso de circo personalizado"></canvas></div><div class="actions"><button class="primary" onclick="makeTicket()">Baixar ingresso</button><button class="secondary" onclick="shareTicket()">Compartilhar</button></div></section>
 <section id="message" class="hidden">
 <p>Escreva um recado especial e crie um cartão postal com a foto da Olívia para enviar aos papais.</p>
@@ -101,6 +101,7 @@ dialog.camera-view[open]{display:flex;flex-direction:column;position:fixed;inset
 </div>
 </section>
 </div></dialog>
+<dialog id="stickerPreview" aria-labelledby="stickerPreviewTitle"><div class="dialog-head"><h2 id="stickerPreviewTitle">Sua figurinha</h2><button class="close" aria-label="Fechar figurinha" onclick="document.getElementById('stickerPreview').close()">×</button></div><div class="panel"><p>Toque e segure a imagem para tentar salvá-la no Fotos ou baixe o PNG transparente.</p><img id="stickerPreviewImage" alt="Figurinha selecionada do Circo da Olívia" style="display:block;width:min(100%,320px);height:auto;margin:0 auto 14px;background:repeating-conic-gradient(#f3e4d9 0% 25%,#fff9ef 0% 50%) 0 0/22px 22px;border-radius:12px"><button class="primary" style="width:100%" onclick="downloadSelectedSticker()">Baixar PNG</button></div></dialog>
 <script>
 const modal=document.getElementById('modal'), canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d'),video=document.getElementById('video'),file=document.getElementById('file'),snap=document.getElementById('snap'),photoActions=document.getElementById('photoActions'),photoStatus=document.getElementById('photoStatus');let frame=0,photo=null,stream=null,raf=0;
 const titles={photo:'Cabine de fotos',album:'Álbum da festa',stickers:'Figurinhas do circo',ticket:'Meu ingresso',message:'Recado para Olívia',wheel:'Desafio do circo'};
@@ -136,6 +137,6 @@ function download(blob,name){let u=URL.createObjectURL(blob),a=document.createEl
 function savePhoto(){if(photo)canvas.toBlob(b=>download(b,'circo-da-olivia-foto.jpg'),'image/jpeg',.95)}
 async function sharePhoto(){if(!photo)return;canvas.toBlob(async b=>{const f=new File([b],'circo-da-olivia-foto.jpg',{type:'image/jpeg'});try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],title:'Circo da Olívia'});else download(b,f.name)}catch(e){if(e.name!=='AbortError')download(b,f.name)}},'image/jpeg',.95)}
 </script>
-<script src="artwork.js?v=5"></script>
+<script src="artwork.js?v=6"></script>
 <script src="postcard.js?v=3"></script>
 <script src="wheel.js?v=2"></script></body></html>

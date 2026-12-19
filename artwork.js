@@ -54,6 +54,36 @@ const stickers=[
 ];
 function paintSticker(c,i){const g=c.getContext('2d'),[name,line1,line2]=stickers[i];g.clearRect(0,0,512,512);g.save();graphic(g,name,60,12,392,340);g.restore();g.shadowColor='#68352b40';g.shadowBlur=6;g.shadowOffsetY=3;rr(g,30,342,452,143,36,cream,'#fff',12);g.shadowBlur=0;g.shadowOffsetY=0;rr(g,36,348,440,131,30,cream,'#d39a43',5);
 textLine(g,line1,256,line2?395:410,line2?35:42,deep,'bold','Georgia',403);if(line2)textLine(g,line2,256,435,37,red,'bold','Georgia',403);textLine(g,'CIRCO DA OLÍVIA',256,465,16,'#a9782e','bold','Arial');starAt(g,60,373,12);starAt(g,452,373,12)}
-const stickerCanvases=stickers.map(([name,a,b],i)=>{const button=document.createElement('button');button.className='sticker';button.setAttribute('aria-label','Baixar figurinha: '+a+' '+b);let c=document.createElement('canvas');c.width=512;c.height=512;c.setAttribute('aria-hidden','true');const small=document.createElement('small');small.textContent='Baixar PNG';button.append(c,small);button.onclick=()=>{paintSticker(c,i);c.toBlob(blob=>download(blob,'figurinha-olivia-'+name+'.png'),'image/png')};document.getElementById('stickerList').append(button);return c});
+// Create PNG synchronously so Safari keeps the click's user activation for Web Share.
+function stickerFile(c,name){
+ const data=c.toDataURL('image/png'),raw=atob(data.split(',')[1]),bytes=Uint8Array.from(raw,v=>v.charCodeAt(0));
+ return {file:new File([bytes],'figurinha-olivia-'+name+'.png',{type:'image/png'}),data};
+}
+let selectedSticker=null;
+function showStickerPreview(item){
+ selectedSticker=item;
+ const dlg=document.getElementById('stickerPreview');
+ document.getElementById('stickerPreviewImage').src=item.data;
+ if(!dlg.open)dlg.showModal();
+}
+async function sendSticker(c,i){
+ paintSticker(c,i);
+ const item=stickerFile(c,stickers[i][0]);
+ try{
+  if(typeof navigator.share==='function'&&navigator.canShare?.({files:[item.file]})){
+   await navigator.share({files:[item.file]});
+   return;
+  }
+ }catch(e){if(e.name==='AbortError')return}
+ showStickerPreview(item);
+}
+function downloadSelectedSticker(){if(selectedSticker)download(selectedSticker.file,selectedSticker.file.name)}
+const stickerCanvases=stickers.map(([name,a,b],i)=>{
+ const button=document.createElement('button');button.type='button';button.className='sticker';button.setAttribute('aria-label','Salvar ou compartilhar figurinha: '+a+' '+b);
+ let c=document.createElement('canvas');c.width=512;c.height=512;c.setAttribute('aria-hidden','true');
+ const small=document.createElement('small');small.textContent='Salvar / compartilhar';button.append(c,small);
+ button.onclick=()=>sendSticker(c,i);
+ document.getElementById('stickerList').append(button);return c
+});
 function paintStickers(){stickerCanvases.forEach(paintSticker)}
 render();drawTicket();paintStickers();
