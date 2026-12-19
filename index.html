@@ -58,7 +58,7 @@ dialog.camera-view[open]{display:flex;flex-direction:column;position:fixed;inset
 <button class="frame" aria-pressed="true" onclick="chooseFrame(0,this)"><img alt="" src="assets/moldura-espetaculo.png"><span>Grande espetáculo<small>Vertical</small></span></button>
 <button class="frame" aria-pressed="false" onclick="chooseFrame(1,this)"><img alt="" src="assets/moldura-carrossel.png"><span>Carrossel encantado<small>Vertical</small></span></button>
 <button class="frame" aria-pressed="false" onclick="chooseFrame(2,this)"><img alt="" src="assets/moldura-horizontal.png"><span>Picadeiro em família<small>Horizontal</small></span></button>
-</div><p id="formatTip" class="subtle" style="margin:8px 0" hidden>Gire o celular de lado para aproveitar toda a tela ao fotografar grupos.</p></div><div class="photo-stage"><video id="video" autoplay playsinline muted></video><canvas id="canvas" width="1080" height="1350" aria-label="Prévia da foto com moldura"></canvas></div><div class="camera-dock"><div id="cameraActions" class="actions"><button class="primary" id="cameraBtn" onclick="camera()">Câmera</button><label class="secondary photo-picker"><span>Galeria</span><input id="file" type="file" accept="image/*" aria-label="Escolher foto da galeria"></label><button class="secondary" id="expandPreview" onclick="setCameraView(true)">Prévia</button><button class="primary hidden" id="snap" onclick="capture()">📸 Capturar</button><button class="secondary" id="backFrames" onclick="leaveCameraView()">Voltar às molduras</button></div><div id="photoActions" class="actions hidden"><button class="primary" onclick="savePhoto()">Salvar foto</button><button class="secondary" onclick="sharePhoto()">Compartilhar</button></div><p id="photoStatus" class="subtle" role="status">Suas fotos ficam no seu dispositivo.</p></div></section>
+</div><p id="formatTip" class="subtle" style="margin:8px 0" hidden>Gire o celular de lado para aproveitar toda a tela ao fotografar grupos.</p></div><div class="photo-stage"><video id="video" autoplay playsinline muted></video><canvas id="canvas" width="1080" height="1350" aria-label="Prévia da foto com moldura"></canvas></div><div class="camera-dock"><div id="cameraActions" class="actions"><button class="primary" id="cameraBtn" onclick="camera()">Câmera</button><label class="secondary photo-picker"><span>Galeria</span><input id="file" type="file" accept="image/*" aria-label="Escolher foto da galeria"></label><button class="secondary" id="expandPreview" onclick="setCameraView(true)">Prévia</button><button class="primary hidden" id="snap" onclick="capture()">📸 Capturar</button><button class="secondary hidden" id="switchCameraBtn" onclick="switchCamera()" aria-label="Alternar câmera frontal e traseira">🔄 Inverter</button><button class="secondary" id="backFrames" onclick="leaveCameraView()">Voltar às molduras</button></div><div id="photoActions" class="actions hidden"><button class="primary" onclick="savePhoto()">Salvar foto</button><button class="secondary" onclick="sharePhoto()">Compartilhar</button></div><p id="photoStatus" class="subtle" role="status">Suas fotos ficam no seu dispositivo.</p></div></section>
 <section id="album" class="hidden">
 <a class="album-cover" href="https://photos.app.goo.gl/LrnBjVPGUndNZ6hMA" target="_blank" rel="noopener noreferrer" aria-label="Abrir álbum de fotos da festa no Google Fotos">
 <div class="album-cover-inner">
@@ -110,24 +110,27 @@ function openPanel(id){stopCamera();Object.keys(titles).forEach(k=>document.getE
 function crop(c,img,x,y,w,h,mirror=false){const iw=img.videoWidth||img.naturalWidth||img.width,ih=img.videoHeight||img.naturalHeight||img.height;if(!iw||!ih)return;let k=Math.max(w/iw,h/ih);c.save();c.beginPath();c.rect(x,y,w,h);c.clip();if(mirror){c.translate(x+w,y);c.scale(-1,1);c.drawImage(img,(w-iw*k)/2,(h-ih*k)/2,iw*k,ih*k)}else c.drawImage(img,x+(w-iw*k)/2,y+(h-ih*k)/2,iw*k,ih*k);c.restore()}
 function star(c,x,y,r){c.beginPath();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath();c.fill()}
 function chooseFrame(n,b){frame=n;document.querySelectorAll('.frame').forEach(el=>el.setAttribute('aria-pressed',el===b));document.getElementById('formatTip').hidden=n!==2;render();if(n===2)setCameraView(true)}
-let cameraRequest=0;
+let cameraRequest=0,cameraFacing='user';
 function setCameraView(active){modal.classList.toggle('camera-view',active);if(active)modal.scrollTop=0;}
-function stopCamera(leaveView=true){cameraRequest++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}cancelAnimationFrame(raf);video.srcObject=null;snap.classList.add('hidden');modal.classList.remove('live-camera');document.getElementById('cameraBtn').disabled=false;if(leaveView)setCameraView(false)}
+function stopCamera(leaveView=true){cameraRequest++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}cancelAnimationFrame(raf);video.srcObject=null;snap.classList.add('hidden');document.getElementById('switchCameraBtn').classList.add('hidden');modal.classList.remove('live-camera');document.getElementById('cameraBtn').disabled=false;if(leaveView)setCameraView(false)}
 function leaveCameraView(){stopCamera();render();if(photo){photoActions.classList.remove('hidden');photoStatus.textContent='Foto pronta! Salve ou compartilhe.'}else photoStatus.textContent='Suas fotos ficam no seu dispositivo.'}
-async function camera(){
+async function camera(requested=cameraFacing,previous=null){
  stopCamera(false);setCameraView(true);
  const attempt=++cameraRequest,btn=document.getElementById('cameraBtn');btn.disabled=true;photoStatus.textContent='Abrindo a câmera…';
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('Câmera indisponível');
-  const activeStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1080}},audio:false});
+  const activeStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:previous!==null?{exact:requested}:{ideal:requested},width:{ideal:1920},height:{ideal:1080}},audio:false});
   if(attempt!==cameraRequest||!modal.open||document.getElementById('photo').classList.contains('hidden')){activeStream.getTracks().forEach(t=>t.stop());return}
+  const actualFacing=activeStream.getVideoTracks()[0]?.getSettings?.().facingMode;
+  cameraFacing=actualFacing==='environment'||actualFacing==='user'?actualFacing:requested;
   stream=activeStream;video.srcObject=stream;await video.play();
   if(attempt!==cameraRequest)return;
-  snap.classList.remove('hidden');photoActions.classList.add('hidden');modal.classList.add('live-camera');photoStatus.textContent='Câmera pronta. Toque em Capturar.';
+  snap.classList.remove('hidden');document.getElementById('switchCameraBtn').classList.remove('hidden');photoActions.classList.add('hidden');modal.classList.add('live-camera');photoStatus.textContent='Câmera pronta. Toque em Capturar.';
   function tick(){if(stream){render();raf=requestAnimationFrame(tick)}}tick()
- }catch(e){if(attempt===cameraRequest){stopCamera(false);if(photo)photoActions.classList.remove('hidden');photoStatus.textContent='Não foi possível abrir a câmera. Confira a permissão ou escolha uma foto da galeria.'}}
+ }catch(e){if(attempt===cameraRequest){if(previous!==null){cameraFacing=previous;return camera(previous)}stopCamera(false);if(photo)photoActions.classList.remove('hidden');photoStatus.textContent='Não foi possível abrir a câmera. Confira a permissão ou escolha uma foto da galeria.'}}
 }
-function capture(){if(!stream||video.readyState<2)return;let c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;let cx=c.getContext('2d');cx.translate(c.width,0);cx.scale(-1,1);cx.drawImage(video,0,0);photo=c;stopCamera(false);render();photoActions.classList.remove('hidden');photoStatus.textContent='Foto pronta! Salve ou compartilhe.'}
+function switchCamera(){if(!stream)return;const previous=cameraFacing;return camera(previous==='user'?'environment':'user',previous)}
+function capture(){if(!stream||video.readyState<2)return;let c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;let cx=c.getContext('2d');if(cameraFacing==='user'){cx.translate(c.width,0);cx.scale(-1,1)}cx.drawImage(video,0,0);photo=c;stopCamera(false);render();photoActions.classList.remove('hidden');photoStatus.textContent='Foto pronta! Salve ou compartilhe.'}
 file.addEventListener('change',async()=>{const selected=file.files?.[0];if(!selected)return;stopCamera(false);file.value='';photoStatus.textContent='Carregando a foto…';const url=URL.createObjectURL(selected);try{
   let img=new Image();try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url})}catch(e){if(typeof createImageBitmap!=='function')throw e;img=await createImageBitmap(selected)}
   if(!modal.open||document.getElementById('photo').classList.contains('hidden'))return;
@@ -138,6 +141,6 @@ function download(blob,name){let u=URL.createObjectURL(blob),a=document.createEl
 function savePhoto(){if(photo)canvas.toBlob(b=>download(b,'circo-da-olivia-foto.jpg'),'image/jpeg',.95)}
 async function sharePhoto(){if(!photo)return;canvas.toBlob(async b=>{const f=new File([b],'circo-da-olivia-foto.jpg',{type:'image/jpeg'});try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],title:'Circo da Olívia'});else download(b,f.name)}catch(e){if(e.name!=='AbortError')download(b,f.name)}},'image/jpeg',.95)}
 </script>
-<script src="artwork.js?v=7"></script>
+<script src="artwork.js?v=8"></script>
 <script src="postcard.js?v=3"></script>
 <script src="wheel.js?v=2"></script></body></html>

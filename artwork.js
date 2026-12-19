@@ -22,7 +22,7 @@ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;const sta
 canvas.parentElement.classList.toggle('wide',frame===2);
 ctx.clearRect(0,0,w,h);ctx.fillStyle='#fff1de';ctx.fillRect(0,0,w,h);
 const [px,py,pw,ph]=def.hole, x=px*w,y=py*h,cw=pw*w,ch=ph*h;
-if(stream&&video.readyState>=2)crop(ctx,video,x,y,cw,ch,true);else if(photo)crop(ctx,photo,x,y,cw,ch);else{
+if(stream&&video.readyState>=2)crop(ctx,video,x,y,cw,ch,cameraFacing==='user');else if(photo)crop(ctx,photo,x,y,cw,ch);else{
  const shade=ctx.createLinearGradient(x,y,x+cw,y+ch);shade.addColorStop(0,'#f5e3da');shade.addColorStop(1,'#f0cbd0');ctx.fillStyle=shade;ctx.fillRect(x,y,cw,ch);
  textLine(ctx,'Sua foto aqui',w/2,y+ch*.48,Math.min(w,h)*.036,'#9b6669','normal');textLine(ctx,'Abra a câmera ou escolha uma foto',w/2,y+ch*.55,Math.min(w,h)*.022,'#9b6669','normal','Arial',cw*.89);
 }
